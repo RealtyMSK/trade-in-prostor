@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Проекты ГК «Некрасовка Девелопмент» для агентов ПРОСТОР. Карта, квартиры, цены и планировки.">
+  <meta property="og:title" content="Некрасовка Девелопмент для агентов · ПРОСТОР">
+  <meta property="og:description" content="Карта проектов, каталоги квартир по корпусам и планировки.">
+  <meta property="og:image" content="https://realtymsk.github.io/trade-in-prostor/nekrasovka-development/media/lm-1.webp">
+  <title>Некрасовка Девелопмент для агентов · ПРОСТОР</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/leaflet.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="shell" id="home">
+    <aside class="side">
+      <div class="brandcard">
+        <a class="brand" href="#home" aria-label="На главную">
+          <img src="../tekta/prostor-logo.webp" width="600" height="158" alt="ПРОСТОР недвижимость">
+        </a>
+        <span class="internal">Для агентов</span>
+      </div>
+      <nav class="nav" aria-label="Навигация по проектам">
+        <a href="#home" aria-current="page">Все проекты</a>
+        <a href="#map">Проекты на карте</a>
+        <div class="nav-projects" id="nav-projects" hidden></div>
+      </nav>
+    </aside>
+    <main id="app" tabindex="-1" aria-busy="true">
+      <div class="empty" role="status">Загружаем каталог квартир…</div>
+      <noscript><p class="empty">Включите JavaScript, чтобы открыть карту и каталог квартир.</p></noscript>
+    </main>
+  </div>
+  <dialog class="media-dialog" id="media-dialog" aria-labelledby="media-title">
+    <div class="media-toolbar">
+      <h2 id="media-title"></h2>
+      <button type="button" class="icon-button" id="media-close" aria-label="Закрыть">×</button>
+    </div>
+    <div class="media-stage" id="media-stage"><img id="media-image" alt=""></div>
+    <div class="media-controls" id="media-controls"></div>
+  </dialog>
+</body>
+</html>

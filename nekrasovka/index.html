@@ -356,6 +356,10 @@ body.noscroll{overflow:hidden}
 .card{background:var(--card);border-radius:26px;padding:12px;display:flex;flex-direction:column;gap:12px;border:1px solid transparent;transition:border-color .15s,transform .15s;min-width:0}
 .card:hover{border-color:var(--blue-soft);transform:translateY(-2px)}
 .card-main{display:flex;flex-direction:column;gap:12px;text-decoration:none;flex:1}
+.devlink{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border-radius:14px;background:var(--bg,#eef2f7);color:var(--blue);font-weight:700;font-size:14px;text-decoration:none}
+.devlink:hover{background:var(--blue);color:#fff}
+.devlink.big{font-size:16px;padding:14px 16px;background:var(--blue);color:#fff;margin:4px 0 0}
+.devlink.big:hover{filter:brightness(1.08)}
 .site-link{margin:0 8px 6px;display:flex;justify-content:center;gap:6px;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:15px;text-decoration:none;border-radius:18px;padding:11px 14px}
 .site-link:hover{background:var(--blue);color:#fff}
 .plan{position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;aspect-ratio:4/3;max-width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -967,6 +971,7 @@ function card(f){
         ${f.fin||f.tags.length?`<div class="chips">${f.fin?`<span class="tg g">${esc(f.fin)}</span>`:''}${f.ka?`<span class="tg g">Кухня ${area(f.ka)}</span>`:''}${f.tags.slice(0,2).map(t=>`<span class="tg g">${esc(t)}</span>`).join('')}</div>`:''}
       </div>
     </a>
+    ${f.url?`<a class="devlink" href="${esc(f.url)}" target="_blank" rel="noopener">Эта квартира на сайте застройщика ↗</a>`:''}
   </article>`;
 }
 
@@ -992,7 +997,7 @@ function detail(f){
   const p=BY_SLUG[f.slug], o=f.t==='o', info=PINFO[f.slug]||{};
   document.title=`${RT(f)}, ${f.a} м² · ${p.name}`;
   app.innerHTML=`
-  <div class="back-row"><a class="pill" href="#p-${p.slug}">‹ Все ${o?'офисы':'квартиры'} ${esc(p.name)}</a><a class="pill" href="${p.site}" target="_blank" rel="noopener">Сайт ${esc(p.name)} ↗</a></div>
+  <div class="back-row"><a class="pill" href="#p-${p.slug}">‹ Все ${o?'офисы':'квартиры'} ${esc(p.name)}</a>${f.url?`<a class="pill" href="${esc(f.url)}" target="_blank" rel="noopener">${o?'Этот лот':'Эта квартира'} на сайте застройщика ↗</a>`:''}<a class="pill" href="${p.site}" target="_blank" rel="noopener">Сайт ${esc(p.name)} ↗</a></div>
   <section class="detail">
     <div class="panel">${lotTabs(f,p)}</div>
     <div class="panel">
@@ -1008,6 +1013,7 @@ function detail(f){
       </div>
       ${f.view?`<p class="view"><b>Вид из окон:</b> ${esc(f.view)}</p>`:''}
       ${f.tags.length?`<div class="chips">${f.tags.map(t=>`<span class="tg g">${esc(t)}</span>`).join('')}</div>`:''}
+      ${f.url?`<a class="devlink big" href="${esc(f.url)}" target="_blank" rel="noopener">Открыть эту квартиру на сайте застройщика ↗</a>`:''}
       <div class="pbox num">
         ${f.save>0?`<div class="pline"><span>Базовая цена</span><s class="black">${fmt(f.base)}</s></div>
         <div class="pline"><span>Скидка сайта ${f.pct}%</span><b class="black">−${fmt(f.save)}</b></div>`:''}

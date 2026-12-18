@@ -5,7 +5,7 @@
 Для каждого ЖК ищет самый свежий фид trendagent-<код>-ГГГГММДД.xml (сегодня и до 30 дней назад).
 Нужен Pillow (pip install pillow) — планировки сохраняются в webp.
 """
-import io, json, datetime, urllib.request, xml.etree.ElementTree as ET
+import io, re, json, datetime, urllib.request, xml.etree.ElementTree as ET
 from pathlib import Path
 from PIL import Image, ImageOps
 
@@ -36,6 +36,31 @@ def latest_feed(code):
         except Exception:
             continue
     return None, None
+
+
+def site_pages(site):
+    """Страницы квартир на сайте ЖК из его sitemap.xml: {(корпус|None, номер): (комнат, площадь, url)}."""
+    pages = {}
+    try:
+        req = urllib.request.Request(site + "sitemap.xml", headers={"User-Agent": "Mozilla/5.0"})
+        xml = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
+    except Exception as e:
+        print("sitemap fail", site, e); return pages
+    for u in re.findall(r"<loc>\s*(https?://[^<\s]+/flats/([^<\s]+))\s*</loc>", xml):
+        m = re.match(r"(?:korpus-(\d+)-)?(?:(\d)-komnatnaya-kvartira|kvartira-studia)-([\d.]+)m-k(\d+)$", u[1])
+        if m:
+            k, r, a, n = m.groups()
+            pages[(k, n)] = (int(r or 0), float(a), u[0])
+    return pages
+
+
+def page_for(pages, f):
+    """Та же квартира на сайте застройщика: номер (+ корпус), комнатность, площадь ±0,5 м²."""
+    k = (re.findall(r"\d+", f["b"] or "") or [None])[0]
+    x = pages.get((k, f["n"])) or pages.get((None, f["n"]))
+    if x and x[0] == f["r"] and abs(x[1] - (f["a"] or 0)) <= 0.5:
+        return x[2]
+    return None
 
 
 def plan(url, name):
@@ -73,6 +98,7 @@ def main():
         print("фид:", url)
         root = ET.fromstring(raw)
         projects[slug] = {"site": site, "feed": url.rsplit("/", 1)[-1]}
+        pages = site_pages(site)
         for cx in root.iter("complex"):
             for b in cx.iter("building"):
                 bname = b.findtext("name")
@@ -90,11 +116,13 @@ def main():
                         "fin": f.findtext("renovation") or "", "ceil": None, "view": None, "tags": [],
                         "img": img, "bk": 0 if (f.findtext("status") or "").strip() == "Свободно" else 1,
                     })
+                    flats[-1]["url"] = page_for(pages, flats[-1])
     now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
     data = {"date": now.strftime("%d.%m.%Y"), "updated": now.strftime("%d.%m.%Y %H:%M"),
             "projects": projects, "flats": flats}
     (OUT / "flats.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(len(flats), "квартир,", sum(1 for f in flats if f["img"]), "планировок")
+    print(len(flats), "квартир,", sum(1 for f in flats if f["img"]), "планировок,",
+          sum(1 for f in flats if f.get("url")), "ссылок на сайт застройщика")
 
 
 if __name__ == "__main__":

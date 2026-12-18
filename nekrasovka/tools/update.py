@@ -6,6 +6,7 @@
 Нужен Pillow (pip install pillow) — планировки сохраняются в webp.
 """
 import io, re, json, datetime, urllib.request, xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageOps
 
@@ -63,6 +64,19 @@ def page_for(pages, f):
     return None
 
 
+def site_price(url):
+    """Цена квартиры на её странице сайта застройщика (meta product:price:amount в начале страницы)."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=40) as r:
+            head = r.read(65536).decode("utf-8", "ignore")
+        m = re.search(r'product:price:amount"\s+content="(\d+)"', head)
+        return int(m.group(1)) if m else None
+    except Exception as e:
+        print("site price fail", url, e)
+        return None
+
+
 def plan(url, name):
     dst = OUT / "plans" / name
     if dst.exists():
@@ -117,12 +131,17 @@ def main():
                         "img": img, "bk": 0 if (f.findtext("status") or "").strip() == "Свободно" else 1,
                     })
                     flats[-1]["url"] = page_for(pages, flats[-1])
+    # вторая цена — с сайта застройщика (страница этой же квартиры)
+    with ThreadPoolExecutor(8) as ex:
+        for f, sp in zip(flats, ex.map(lambda f: site_price(f["url"]) if f.get("url") else None, flats)):
+            f["sp"] = sp
     now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
     data = {"date": now.strftime("%d.%m.%Y"), "updated": now.strftime("%d.%m.%Y %H:%M"),
             "projects": projects, "flats": flats}
     (OUT / "flats.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(len(flats), "квартир,", sum(1 for f in flats if f["img"]), "планировок,",
-          sum(1 for f in flats if f.get("url")), "ссылок на сайт застройщика")
+          sum(1 for f in flats if f.get("url")), "ссылок на сайт застройщика,",
+          sum(1 for f in flats if f.get("sp")), "цен с сайта")
 
 
 if __name__ == "__main__":

@@ -358,6 +358,10 @@ body.noscroll{overflow:hidden}
 .card-main{display:flex;flex-direction:column;gap:12px;text-decoration:none;flex:1}
 .devlink{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border-radius:14px;background:var(--bg,#eef2f7);color:var(--blue);font-weight:700;font-size:14px;text-decoration:none}
 .devlink:hover{background:var(--blue);color:#fff}
+.spline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;color:var(--muted,#5b6b7b)}
+.spline b{color:var(--ink);font-size:16px}
+.spline.big b{font-size:22px}
+.spline .sd{font-size:12px;color:#c2410c;display:block}
 .devlink.big{font-size:16px;padding:14px 16px;background:var(--blue);color:#fff;margin:4px 0 0}
 .devlink.big:hover{filter:brightness(1.08)}
 .site-link{margin:0 8px 6px;display:flex;justify-content:center;gap:6px;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:15px;text-decoration:none;border-radius:18px;padding:11px 14px}
@@ -955,6 +959,7 @@ function planBox(f,cls){
     ${f.bk?`<div class="akcia bk">Бронь</div>`:f.pct?`<div class="disc"><small>скидка</small>−${f.pct}%</div>`:''}
   </div>`;
 }
+const spHtml=(f,big)=>f.sp?`<div class="spline${big?' big':''}"><span>Цена на сайте застройщика${f.sp!==f.final?`<span class="sd">${f.sp>f.final?'выше':'ниже'} цены из фида на ${fmt(Math.abs(f.sp-f.final))}</span>`:''}</span><b>${fmt(f.sp)}</b></div>`:'';
 function card(f){
   return `<article class="card${f.bk?' bkd':''}${f.ag?' agd':''}" data-id="${esc(f.id)}">
     <a class="card-main" href="#kv-${esc(f.id)}">
@@ -965,7 +970,8 @@ function card(f){
         <div class="facts num"><div><small>Этаж</small><b>${f.fl}${f.ff?' из '+f.ff:''}</b></div><div><small>Сдача</small><b>${delShort(f.d)}</b></div><div><small>За м²</small><b>${fmt(f.ppm)}</b></div></div>
         <div class="prices num">
           ${f.save>0?`<div class="pline"><span>Базовая цена</span><s class="black">${fmt(f.base)}</s></div>`:''}
-          <div class="final"><small>${f.save>0?'Цена со скидкой сайта':'Цена'}</small><b>${fmt(f.final)}</b>${f.save>0?`<span class="save">выгода ${fmt(f.save)} от базовой</span>`:''}</div>
+          <div class="final"><small>${f.save>0?'Цена со скидкой сайта':'Цена Простора (фид застройщика)'}</small><b>${fmt(f.final)}</b>${f.save>0?`<span class="save">выгода ${fmt(f.save)} от базовой</span>`:''}</div>
+          ${spHtml(f)}
           ${f.ag?`<div class="agline"><span>С агентской скидкой −${f.agp}% от базовой${f.agn?'<small>'+esc(f.agn)+'</small>':''}</span><b>${fmt(f.ag)}</b></div>`:''}
         </div>
         ${f.fin||f.tags.length?`<div class="chips">${f.fin?`<span class="tg g">${esc(f.fin)}</span>`:''}${f.ka?`<span class="tg g">Кухня ${area(f.ka)}</span>`:''}${f.tags.slice(0,2).map(t=>`<span class="tg g">${esc(t)}</span>`).join('')}</div>`:''}
@@ -1017,7 +1023,8 @@ function detail(f){
       <div class="pbox num">
         ${f.save>0?`<div class="pline"><span>Базовая цена</span><s class="black">${fmt(f.base)}</s></div>
         <div class="pline"><span>Скидка сайта ${f.pct}%</span><b class="black">−${fmt(f.save)}</b></div>`:''}
-        <div class="bigfinal"><small>${f.save>0?'Цена со скидкой сайта':'Цена'}</small><b>${fmt(f.final)}</b>${f.save>0?`<span class="save">выгода ${fmt(f.save)} (−${f.pct}%) от базовой цены</span>`:''}</div>
+        <div class="bigfinal"><small>${f.save>0?'Цена со скидкой сайта':'Цена Простора (фид застройщика)'}</small><b>${fmt(f.final)}</b>${f.save>0?`<span class="save">выгода ${fmt(f.save)} (−${f.pct}%) от базовой цены</span>`:''}</div>
+        ${spHtml(f,true)}
         ${f.ag?`<div class="agline big"><span>Квартира с агентской скидкой<small>−${f.agp}% от базовой цены${f.base-f.ag>0?' · выгода '+fmt(f.base-f.ag):''}${f.ag===f.final?' · совпадает с ценой сайта':f.ag>f.final?' · цена сайта сейчас ниже':''}${f.agn?' · '+esc(f.agn):''}</small></span><b>${fmt(f.ag)}</b></div>`:''}
       </div>
     </div>

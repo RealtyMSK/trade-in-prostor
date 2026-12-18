@@ -699,7 +699,14 @@ async function savePdf(f,sel,btn,msg){
 
 
 /* ---------- Контакты (из таблиц Простора: «Работа с новостройками в ГК Простор», «Брокер-туры 2026») ---------- */
-const PARTNER=[]; /* менеджер партнёрского отдела — добавим, когда пришлют контакт */
+const PARTNER=[["Андрей Сиднев","79166260752"]]; /* по работе с партнёрами — из таблицы контактов Простора */
+/* менеджеры ЖК — из «Простор ассистент» (лист «Контакты менеджеров застройщиков»), свежие сверху */
+const JKMGR={
+  lm:[["Екатерина","79399008798","10.03.2026"]],
+  lk:[["Зоя","79770897637","30.09.2026"],["Валентина","79770891902","24.09.2026"],["Альбина","79399008904","13.07.2026"],["Евгения Брусникина","79264687743","10.04.2026"],["Анастасия Чуркина","79399008900","27.03.2026"]],
+  kf:[]
+};
+const jkCards=slug=>(JKMGR[slug]||[]).map(([n,t,d])=>mgCard([n,t],'менеджер ЖК · контакт от '+d)).join('');
 
 const telHref=t=>'tel:+'+t, telFmt=t=>`+7 ${t.slice(1,4)} ${t.slice(4,7)}-${t.slice(7,9)}-${t.slice(9)}`;
 const mgCard=([n,t],role='менеджер партнёрского отдела')=>`<div class="mg pt"><a class="mg-link" href="${telHref(t)}" aria-label="Позвонить: ${esc(n)}, ${telFmt(t)}"><span class="mg-n">${esc(n)}<span class="mg-r">${role}</span></span><span class="mg-t num">${telFmt(t)}</span></a><div class="mg-act"><a class="mg-call" href="${telHref(t)}">📞 Позвонить</a><button type="button" class="mg-c" data-copy="${telFmt(t)}" aria-label="Скопировать номер ${esc(n)}">Копировать</button></div></div>`;
@@ -707,6 +714,7 @@ function mgrHtml(slug,compact){
   const p=BY_SLUG[slug], em=(PINFO[slug]||{}).email;
   return `<section class="mgr${compact?' cmp':''}"><div class="sechead" style="padding:0"><h2>Контакты застройщика</h2><span class="fine">Звоните, чтобы записать клиента на просмотр или уточнить квартиру</span></div>
   ${PARTNER.length?`<div class="mg-sub">Менеджер партнёрского отдела «Некрасовка Девелопмент»</div><div class="mgrs">${PARTNER.map(x=>mgCard(x)).join('')}</div>`:''}
+  ${(JKMGR[slug]||[]).length?`<div class="mg-sub">Менеджеры ЖК «${esc(p.name)}»</div><div class="mgrs">${jkCards(slug)}</div>`:''}
   <div class="mg-sub">Отдел продаж (номер с сайта ЖК)</div><div class="mgrs">${mgCard(['Отдел продаж ЖК «'+p.name+'»',p.phone],'общий номер, ежедневно')}</div>
   ${em?`<div class="mg-sub">Почта отдела продаж: <span class="sel-t" style="color:var(--ink)">${esc(em)}</span></div>`:''}</section>`;
 }
@@ -1058,6 +1066,8 @@ function terms(){
   ${withT.length>1?`<section class="filters">${[['all','Все проекты'],...withT.map(p=>[p.slug,p.name])].map(([v,n])=>`<button class="chip" data-t="${v}" aria-pressed="${tfilter===v}">${esc(n)}</button>`).join('')}</section>`:''}
   ${!T.length?`<div class="empty">Условия реализации пока не внесены — скоро добавим.</div>`:''}
   ${secs.filter(x=>x.cs.length).map(x=>`<section class="panel block"><div class="blkhead"><span class="blknum">${x.cs.length}</span><div><h2>${x.sec}</h2><span class="fine">${x.sub}</span></div><span class="blkhi">${x.hi}</span></div><div class="cards">${x.cs.map(c=>termCard(c)).join('')}</div></section>`).join('')}
+  <section class="panel"><h3>Партнёрский отдел</h3><div class="mgrs">${PARTNER.map(x=>mgCard(x,"по работе с партнёрами «Некрасовка Девелопмент»")).join("")}</div></section>
+  ${PROJ.filter(p=>(JKMGR[p.slug]||[]).length).map(p=>`<section class="panel"><h3>Менеджеры ЖК «${esc(p.name)}»</h3><div class="mgrs">${jkCards(p.slug)}</div></section>`).join("")}
   <section class="panel"><h3>Отделы продаж</h3><div class="mgrs">${PROJ.map(p=>mgCard(["ЖК «"+p.name+"»",p.phone],"отдел продаж, номер с сайта ЖК")).join("")}</div></section>`;
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tfilter=b.dataset.t;terms()});
 }

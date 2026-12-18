@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Собирает nekrasovka/flats.json и планировки из XML-фидов ГК «Некрасовка Девелопмент».
+
+Запуск:  python3 nekrasovka/tools/update.py
+Для каждого ЖК ищет самый свежий фид trendagent-<код>-ГГГГММДД.xml (сегодня и до 30 дней назад).
+Нужен Pillow (pip install pillow) — планировки сохраняются в webp.
+"""
+import io, json, datetime, urllib.request, xml.etree.ElementTree as ET
+from pathlib import Path
+from PIL import Image, ImageOps
+
+FEED = ("https://storage.yandexcloud.net/plans1/%D0%9F%D1%80%D0%BE%D1%81%D1%82%D0%BE%D1%80_"
+        "%D1%82%D1%80%D0%B5%D0%BD%D0%B4/trendagent-{}-{}.xml")
+OUT = Path(__file__).resolve().parent.parent
+# код фида -> (slug на сайте, срок сдачи, сайт ЖК)
+PROJECTS = {
+    "lm": ("lm", "2027 год", "https://legendamarusino.ru/"),   # «Ключи в 2027 году» — legendamarusino.ru
+    "lk": ("lk", "Сдан", "https://legendakorenevo.ru/"),       # готовый ЖК — legendakorenevo.ru
+    "kf": ("kf", "уточняется", "https://k-fort.ru/"),          # идёт строительство — k-fort.ru
+}
+
+
+def get(src):
+    if src.startswith("http"):
+        with urllib.request.urlopen(src, timeout=60) as r:
+            return r.read()
+    return Path(src).read_bytes()
+
+
+def latest_feed(code):
+    today = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
+    for back in range(31):
+        url = FEED.format(code, (today - datetime.timedelta(days=back)).strftime("%Y%m%d"))
+        try:
+            return url, get(url)
+        except Exception:
+            continue
+    return None, None
+
+
+def plan(url, name):
+    dst = OUT / "plans" / name
+    if dst.exists():
+        return name
+    try:
+        im = Image.open(io.BytesIO(get(url))).convert("RGBA")
+        bg = Image.new("RGB", im.size, "white"); bg.paste(im, mask=im.split()[3])
+        box = ImageOps.invert(bg.convert("L")).point(lambda v: 255 if v > 20 else 0).getbbox()
+        if box:  # обрезаем белые поля вокруг планировки
+            pad = 40
+            bg = bg.crop((max(0, box[0]-pad), max(0, box[1]-pad), min(bg.width, box[2]+pad), min(bg.height, box[3]+pad)))
+        bg.thumbnail((1400, 1400), Image.LANCZOS)
+        bg.save(dst, "WEBP", quality=88)
+        return name
+    except Exception as e:  # планировки нет — карточка покажет заглушку
+        print("plan fail", url, e)
+        return None
+
+
+def main():
+    (OUT / "plans").mkdir(parents=True, exist_ok=True)
+    old = {}
+    try:
+        for f in json.loads((OUT / "flats.json").read_text(encoding="utf-8"))["flats"]:
+            old.setdefault(f["slug"], []).append(f)
+    except Exception:
+        pass
+    flats, projects = [], {}
+    for code, (slug, delivery, site) in PROJECTS.items():
+        url, raw = latest_feed(code)
+        if raw is None:  # фида нет — оставляем прошлые квартиры этого ЖК
+            print("фид не найден:", code); flats += old.get(slug, []); continue
+        print("фид:", url)
+        root = ET.fromstring(raw)
+        projects[slug] = {"site": site, "feed": url.rsplit("/", 1)[-1]}
+        for cx in root.iter("complex"):
+            for b in cx.iter("building"):
+                bname = b.findtext("name")
+                for f in b.iter("flat"):
+                    pu = f.findtext("plan") or ""
+                    img = plan(pu, slug + "-" + pu.rsplit("/", 1)[-1].rsplit(".", 1)[0] + ".webp") if pu else None
+                    num = lambda k: float(f.findtext(k)) if (f.findtext(k) or "").strip() else None
+                    price = int(float(f.findtext("price")))
+                    flats.append({
+                        "id": slug + "-" + f.findtext("flat_id"), "slug": slug, "t": "f", "b": bname,
+                        "s": f.findtext("section"), "fl": int(f.findtext("floor")), "ff": None,
+                        "n": f.findtext("apartment"), "r": int(f.findtext("room")), "rl": None, "ot": None,
+                        "a": num("area"), "la": num("living_area"), "ka": num("kitchen_area"),
+                        "base": price, "site": price, "dp": 0, "d": delivery,
+                        "fin": f.findtext("renovation") or "", "ceil": None, "view": None, "tags": [],
+                        "img": img, "bk": 0 if (f.findtext("status") or "").strip() == "Свободно" else 1,
+                    })
+    now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
+    data = {"date": now.strftime("%d.%m.%Y"), "updated": now.strftime("%d.%m.%Y %H:%M"),
+            "projects": projects, "flats": flats}
+    (OUT / "flats.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(len(flats), "квартир,", sum(1 for f in flats if f["img"]), "планировок")
+
+
+if __name__ == "__main__":
+    main()

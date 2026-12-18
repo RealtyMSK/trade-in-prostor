@@ -839,28 +839,6 @@ function home(){
   const all=stats(fl), disc=FL.filter(f=>f.save>0).length, maxPct=Math.max(...FL.map(f=>f.pct));
   const cheapest=[...fl].filter(f=>!f.bk).sort((a,b)=>a.final-b.final)[0];
   app.innerHTML = `
-  <section class="hero">
-    <div class="hero-main">
-      <span class="eyebrow">Некрасовка Девелопмент · г.о. Люберцы</span>
-      <h1>Фокус внимания</h1>
-      <p>Три ЖК застройщика рядом с Некрасовкой. Все квартиры — из фидов застройщика, с планировками и расчётом ипотеки.</p>
-      <div class="focus">
-        <a class="fx fx-main" href="#terms"><span class="fx-p">Все ЖК</span><span class="fx-t"><b>Семейная ипотека 6% для всех при ПВ 50%</b> — в карточке каждой квартиры готов расчёт: взнос, кредит и платёж в месяц</span></a>
-        <a class="fx" href="#p-lk"><span class="fx-p">Легенда Коренёво</span><span class="fx-t"><b>Дом сдан — ключи сразу</b>; 8 этажей, своя школа и детский сад, лесопарк рядом</span></a>
-        <a class="fx" href="#p-lm"><span class="fx-p">Легенда Марусино</span><span class="fx-t"><b>Ключи в 2027 году</b> — 4–7 этажей, двор без машин, подземный паркинг с лифтами до квартир</span></a>
-        <a class="fx" href="#p-kf"><span class="fx-p">Кореневский Форт 2.3</span><span class="fx-t"><b>Трёхэтажные дома комфорт-класса</b> — закрытая территория, 15 минут до м. «Некрасовка»</span></a>
-        <a class="fx" href="#kv-${cheapest.id}"><span class="fx-p">Цена входа</span><span class="fx-t"><b>от ${mln(cheapest.final)} млн ₽</b> — ${esc(RT(cheapest))}, ${area(cheapest.a)}, ${esc(BY_SLUG[cheapest.slug].name)}</span></a>
-      </div>
-      <p class="fine" style="margin:0">Цены — из фидов застройщика, без отделки. Перед бронью сверяйте наличие и цену в отделе продаж.</p>
-    </div>
-    <div class="tiles hz">
-      <a class="tile t-blue" href="#p-lm"><b>${all.n}</b><span>квартир в продаже в ${PROJ.length} ЖК</span></a>
-      <a class="tile t-sky" href="#terms"><b>6%</b><span>семейная ипотека для всех при ПВ 50%</span></a>
-      <a class="tile t-peach" href="#p-lk"><b>Сдан</b><span>Легенда Коренёво — ключи сразу</span></a>
-      <a class="tile t-lav" href="#p-lm"><b>2027</b><span>ключи в Легенде Марусино</span></a>
-      <a class="tile t-mint" href="#kv-${cheapest.id}"><b>${mln(cheapest.final)} млн</b><span>самая доступная квартира · ${esc(BY_SLUG[cheapest.slug].name)}</span></a>
-    </div>
-  </section>
 
   ${(()=>{const A=FL.filter(f=>f.ag).sort((a,b)=>PROJ.findIndex(p=>p.slug===a.slug)-PROJ.findIndex(p=>p.slug===b.slug)||b.agp-a.agp); return A.length?`<div class="sechead" id="agpool"><h2>Квартиры с агентской скидкой</h2><span class="fine">${A.length} лотов · скидка от базовой цены сайта. AIR: офис №161, 1566,7 м² — тоже со скидкой агента, условия уточняйте у застройщика.</span></div>
   <section class="grid">${A.map(card).join('')}</section>`:'';})()}

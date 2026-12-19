@@ -2,7 +2,7 @@
 """Собирает nekrasovka/flats.json и планировки из XML-фидов ГК «Некрасовка Девелопмент».
 
 Запуск:  python3 nekrasovka/tools/update.py
-Для каждого ЖК ищет самый свежий фид trendagent-<код>-ГГГГММДД.xml (сегодня и до 30 дней назад).
+Фиды берутся по постоянным ссылкам storage.yandexcloud.net/plans1/trendagent/trendagent-<код>-20261218.xml.
 Нужен Pillow (pip install pillow) — планировки сохраняются в webp.
 """
 import io, re, json, datetime, urllib.request, xml.etree.ElementTree as ET
@@ -10,8 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageOps
 
-FEED = ("https://storage.yandexcloud.net/plans1/%D0%9F%D1%80%D0%BE%D1%81%D1%82%D0%BE%D1%80_"
-        "%D1%82%D1%80%D0%B5%D0%BD%D0%B4/trendagent-{}-{}.xml")
+# постоянные адреса фидов: застройщик обновляет файлы по этим же ссылкам
+FEED = "https://storage.yandexcloud.net/plans1/trendagent/trendagent-{}-20261218.xml"
 OUT = Path(__file__).resolve().parent.parent
 # код фида -> (slug на сайте, срок сдачи, сайт ЖК)
 PROJECTS = {
@@ -29,14 +29,12 @@ def get(src):
 
 
 def latest_feed(code):
-    today = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
-    for back in range(31):
-        url = FEED.format(code, (today - datetime.timedelta(days=back)).strftime("%Y%m%d"))
-        try:
-            return url, get(url)
-        except Exception:
-            continue
-    return None, None
+    url = FEED.format(code)
+    try:
+        return url, get(url)
+    except Exception as e:
+        print("фид не скачался:", url, e)
+        return None, None
 
 
 def site_pages(site):
@@ -64,17 +62,32 @@ def page_for(pages, f):
     return None
 
 
+FIN = {"no": "Без отделки", "fine": "Чистовая", "pre_fine": "Предчистовая", "white_box": "Предчистовая",
+       "full": "Под ключ", "designer": "Дизайнерская", "rough": "Черновая"}
+
+
 def site_price(url):
-    """Цена квартиры на её странице сайта застройщика (meta product:price:amount в начале страницы)."""
+    """Цена и отделка квартиры на её странице сайта застройщика.
+    Цена — meta product:price:amount в начале страницы, отделка — "finishing_type" дальше по странице."""
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=40) as r:
-            head = r.read(65536).decode("utf-8", "ignore")
-        m = re.search(r'product:price:amount"\s+content="(\d+)"', head)
-        return int(m.group(1)) if m else None
+        buf, price, fin = "", None, None
+        with urllib.request.urlopen(req, timeout=60) as r:
+            while len(buf) < 3_000_000:
+                chunk = r.read(65536)
+                if not chunk:
+                    break
+                buf += chunk.decode("utf-8", "ignore")
+                if price is None:
+                    m = re.search(r'product:price:amount"\s+content="(\d+)"', buf)
+                    price = int(m.group(1)) if m else None
+                m = re.search(r'"finishing_type":"([a-z_]+)"', buf)
+                if m:
+                    fin = FIN.get(m.group(1), m.group(1)); break
+        return price, fin
     except Exception as e:
         print("site price fail", url, e)
-        return None
+        return None, None
 
 
 def plan(url, name):
@@ -133,8 +146,8 @@ def main():
                     flats[-1]["url"] = page_for(pages, flats[-1])
     # вторая цена — с сайта застройщика (страница этой же квартиры)
     with ThreadPoolExecutor(8) as ex:
-        for f, sp in zip(flats, ex.map(lambda f: site_price(f["url"]) if f.get("url") else None, flats)):
-            f["sp"] = sp
+        for f, (sp, sfin) in zip(flats, ex.map(lambda f: site_price(f["url"]) if f.get("url") else (None, None), flats)):
+            f["sp"], f["sfin"] = sp, sfin
     now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
     data = {"date": now.strftime("%d.%m.%Y"), "updated": now.strftime("%d.%m.%Y %H:%M"),
             "projects": projects, "flats": flats}

@@ -359,7 +359,8 @@ body.noscroll{overflow:hidden}
 .devlink{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border-radius:14px;background:var(--bg,#eef2f7);color:var(--blue);font-weight:700;font-size:14px;text-decoration:none}
 .devlink:hover{background:var(--blue);color:#fff}
 .spline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;color:var(--muted,#5b6b7b)}
-.spline b{color:var(--ink);font-size:16px}
+.spline b{color:var(--ink);font-size:16px;white-space:nowrap}
+.spline .sd b,.spline .sd .nw{white-space:nowrap}
 .spline.big b{font-size:22px}
 .spline .sd{font-size:12px;color:#c2410c;display:block}
 .devlink.big{font-size:16px;padding:14px 16px;background:var(--blue);color:#fff;margin:4px 0 0}
@@ -959,7 +960,10 @@ function planBox(f,cls){
     ${f.bk?`<div class="akcia bk">Бронь</div>`:f.pct?`<div class="disc"><small>скидка</small>−${f.pct}%</div>`:''}
   </div>`;
 }
-const spHtml=(f,big)=>f.sp?`<div class="spline${big?' big':''}"><span>Цена на сайте застройщика${f.sp!==f.final?`<span class="sd">${f.sp>f.final?'выше':'ниже'} цены из фида на ${fmt(Math.abs(f.sp-f.final))}</span>`:''}</span><b>${fmt(f.sp)}</b></div>`:'';
+const spHtml=(f,big)=>{ if(!f.sp) return '';
+  const d=f.sp-f.final, finDiff=f.sfin&&f.fin&&f.sfin.toLowerCase()!==f.fin.toLowerCase();
+  const note=[finDiff?'на сайте — с отделкой «'+f.sfin.toLowerCase()+'»':'', d?(d>0?'дороже':'дешевле')+' цены из фида на '+fmt(Math.abs(d)).replace(/ /g,'\u00a0'):''].filter(Boolean).join(' · ');
+  return `<div class="spline${big?' big':''}"><span>Цена на сайте застройщика${note?`<span class="sd">${esc(note)}</span>`:''}</span><b>${fmt(f.sp)}</b></div>`; };
 function card(f){
   return `<article class="card${f.bk?' bkd':''}${f.ag?' agd':''}" data-id="${esc(f.id)}">
     <a class="card-main" href="#kv-${esc(f.id)}">

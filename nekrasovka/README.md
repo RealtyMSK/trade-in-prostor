@@ -6,7 +6,7 @@
 
 - Открыть: https://realtymsk.github.io/trade-in-prostor/nekrasovka/
   (старая ссылка `legenda-marusino/` перекидывает сюда).
-- Квартиры и цены — из XML-фидов `trendagent-lm|lk|kf-ГГГГММДД.xml` (storage.yandexcloud.net).
+- Квартиры и цены — из XML-фидов по постоянным ссылкам `https://storage.yandexcloud.net/plans1/trendagent/trendagent-lm|lk|kf-20261218.xml` (застройщик обновляет их по тем же адресам).
   Обновляются автоматически 3 раза в день (`.github/workflows/nekrasovka-update.yml`), вручную — `python3 nekrasovka/tools/update.py`.
 - Фото и описания — с legendamarusino.ru, legendakorenevo.ru, k-fort.ru. Сроки сдачи — в `PROJECTS` в `tools/update.py`.
 - Условия реализации — массив `T` в `index.html`. Сейчас: семейная ипотека 6% для всех при ПВ 50% (срок 30 лет), во всех ЖК.
